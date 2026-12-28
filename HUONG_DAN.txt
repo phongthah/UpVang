@@ -1,0 +1,22 @@
+UpVang   |   ModX v2.6.2 Beta   |   Windows x64
+
+Cách chạy
+
+1. Thoát hẳn bản cũ, kể cả biểu tượng dưới khay hệ thống. Sao lưu thư mục data trước khi chuyển phiên bản.
+2. Giải nén toàn bộ ZIP vào thư mục riêng có quyền ghi. Giữ thư mục game cạnh ModX_HTeam_AutoUpSMPro.exe.
+3. Nhấp đúp ModX_HTeam_AutoUpSMPro.exe. Trình quản lý mở trên trình duyệt. Nếu không thấy cửa sổ, thử http://127.0.0.1:20309 khi đang dùng cổng mặc định.
+4. Cấu hình mới của v262 mặc định bật tự mua TĐLT. Nếu không muốn tiêu ngọc, tắt tùy chọn này và lưu trước khi chạy tài khoản.
+5. Thêm tài khoản và chọn máy chủ. Chọn Chạy hiện nếu muốn có cửa sổ game khi vào bản đồ. Mở Train & Combo Pro, kiểm tra các tùy chọn rồi bấm Lưu & Đồng Bộ Ngay.
+
+Hẹn giờ theo đồng hồ máy tính
+
+Trong Tài Khoản, chọn tài khoản, bấm Hẹn giờ mở tab, tích Bật hẹn giờ và nhập 04:00 nếu muốn mở lúc 4 giờ sáng mỗi ngày. Bấm Lưu cài đặt. Tài khoản phải bật, máy phải thức và trình quản lý phải đang chạy trong phút hẹn. Lỡ phút hẹn thì lịch chờ ngày sau. Tài khoản đang chạy sẽ được bỏ qua. Lịch được lưu trong data/start_schedules.json.
+
+Train & Combo Pro
+
+• KS vàng. Đặt ngưỡng HP lớn hơn 0, bật Tự mặc/cởi trang bị. Nhập 682 vào ô ID vật phẩm cần cởi khi KS nếu muốn tháo Avatar khi có đối thủ đang đánh. Chừa ô túi trống. Khi trở lại đánh thường, chương trình thử mặc lại món vừa tháo. ID trùng ở cả hai ô sẽ ưu tiên mặc. Nếu hai món trùng ID và chỉ số, chương trình có thể bỏ qua để tránh đổi nhầm. Không đổi tay khi đang chờ phản hồi.
+• Vứt đồ. Chỉ nhập ID thực sự muốn vứt. ID 0 hợp lệ. Thử trước với vật phẩm ít giá trị và kiểm tra nhật ký. Một số món được bảo vệ. Không bật bán rác nếu bạn muốn giữ đồ thường ngoài danh sách vứt.
+• TĐLT. Chọn Dùng TĐLT và bật Tự mua & dùng TĐLT khi hết. Ưu tiên dùng món còn thời gian trong túi. Nếu phải mua, cần đủ 22 ngọc thường, chừa chỗ trong túi và nên có capsule đặc biệt ID 194. Chương trình chỉ chọn gói đúng giá, không tự chuyển sang hồng ngọc.
+• Thỏi vàng. Bật Tự mua Thỏi Vàng và nhập ngưỡng bằng số nguyên, chẳng hạn 100000000. Khi đủ mốc, chương trình mua từng thỏi và chờ cập nhật túi cùng số dư. Đợt mua dừng khi còn dưới 37 triệu, hoặc tạm dừng nếu túi không nhận thêm, không đủ giá bán hay máy chủ chưa xác nhận.
+
+Bản này không kèm dữ liệu đăng nhập. Chỉ nên bật các chức năng mua hoặc vứt sau khi kiểm tra cài đặt. Đọc KIEM_THU.md để biết phạm vi xác minh. Hướng dẫn gốc trong TaiLieu chỉ dùng tham khảo cho các tính năng giữ nguyên.
