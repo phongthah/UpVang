@@ -1,0 +1,26 @@
+name: Browser checks
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ui_test.py','.github/workflows/ui.yml','overlay/frontend/**']
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Vhju0404/modx-autoupsmpro
+          ref: 2f440d0eade4ad783c9b0d1aba99188d95503afe
+          path: up
+          persist-credentials: false
+          sparse-checkout: frontend
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install 'playwright==1.55.0'
+          .venv/bin/python ui_test.py
