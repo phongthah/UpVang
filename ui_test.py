@@ -17,7 +17,7 @@ with sync_playwright() as pl:
     for css in re.findall('href="(css/[^"]+)"',html):
         p.add_style_tag(content=read(css))
     for js in re.findall('src="(js/[^"]+)"',html):
-        if js!='js/app.js': p.add_script_tag(content=read(js))
+        p.add_script_tag(content=read(js))
     p.evaluate("""() => {
       window.schedules={}; window.calls=[];
       API.req=async(path,method,body)=>{
@@ -29,7 +29,12 @@ with sync_playwright() as pl:
         }
         return {ok:true,local_time:'03:59',schedules};
       };
-      TAB_ACCOUNTS.render();
+      window.EventSource=class {addEventListener(){}};
+      API.getState=async()=>APP_STATE.snapshot;
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+    }""")
+    p.wait_for_selector('[onclick="START_SCHEDULE.open()"]')
+    p.evaluate("""() => {
       APP_STATE.snapshot.accounts=['a','b'].map(id=>({account:{id,server:'sv5'},display_label:id,runtime:{}}));
       APP_STATE.selectedIds.add('b');
     }""")
@@ -46,11 +51,7 @@ with sync_playwright() as pl:
     p.locator('#scheduledStartRemove').click()
     assert p.evaluate('schedules')=={}
     print('PASS schedule select, save, reload and cancel',p.evaluate('calls'))
-    p.evaluate("""() => {
-      document.getElementById('tab-accounts').classList.add('hidden');
-      document.getElementById('tab-train').classList.remove('hidden');
-      TAB_TRAIN.render();
-    }""")
+    p.locator('[data-tab="train"]').click()
     for id in ['tKsGearEnabled','tBuyBar','tDropItems','tBuyTdlt']: p.locator('#'+id).check()
     for id,value in {'tKsSkipHp':'50','tKsRemoveIds':'682','tDropIds':'0,225,0','tBarThr':'100000000'}.items():p.locator('#'+id).fill(value)
     p.locator('[onclick="TAB_TRAIN.save()"]').click()
