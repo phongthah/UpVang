@@ -526,7 +526,7 @@ fn dispatch_inner(
             let imid = rd.read_i16()?;
             let x = rd.read_i16()?;
             let y = rd.read_i16()?;
-            if slot >= 0 {
+            if slot >= 0 && !st.items.iter().any(|i|i.item_map_id==imid && i.discarded_by_self) {
                 if let Some(entry) = st.bag.get_mut(slot as usize) {
                     if let Some(item) = entry.take() {
                         st.items.retain(|it| it.item_map_id != imid);

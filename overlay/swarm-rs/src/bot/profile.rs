@@ -433,7 +433,7 @@ impl TrainProfile {
         }
         set_bool(s, "auto_buy_gold_bar", &mut self.auto_buy_gold_bar);
         if let Some(v) = s.get("gold_bar_threshold").and_then(|v| v.as_i64()) {
-            self.gold_bar_threshold = v.max(500_000_000);
+            self.gold_bar_threshold = if v <= 0 { 1_900_000_000 } else { v.max(37_000_000) };
         }
 
         set_i64(s, "target_power", &mut self.target_power);

@@ -300,7 +300,7 @@ impl ShopBagRunner {
                     self.reset_tdlt_transaction(st);
                     return (true, "Đã tắt tự mua TĐLT".into());
                 }
-                self.step_santa_buy(st, world, nav, p.tdlt_item_id, true, now_ms, out_pkts)
+                self.step_santa_buy(st, world, nav, p.tdlt_item_id, now_ms, out_pkts)
             },
             BagShopTask::BuyGoldBar => self.step_gold_bar_at_santa(st,p,nav,now_ms,out_pkts),
             BagShopTask::BuyCharm => self.step_buy_charm(st, p, nav, now_ms, out_pkts),
@@ -444,12 +444,11 @@ impl ShopBagRunner {
         world: &SharedWorld,
         nav: &mut Navigator,
         item_id: i16,
-        use_after: bool,
         now_ms: i64,
         out_pkts: &mut Vec<Packet>,
     ) -> (bool, String) {
-        let lbl = if use_after { "Mua TĐLT" } else { "Mua Thỏi Vàng" }.to_string();
-        if use_after {
+        let lbl = "Mua TĐLT".to_string();
+        {
             if self.tdlt_retry_after_ms > now_ms {
                 self.reset_tdlt_transaction(st);
                 return (true, "Santa: chờ thử lại".into());
@@ -485,12 +484,12 @@ impl ShopBagRunner {
             }
         }
         if st.map_id != SANTA_MAP_ID {
-            if use_after { self.reset_tdlt_transaction(st); } else { st.shop_open = false; }
+            self.reset_tdlt_transaction(st);
             nav.goto(SANTA_MAP_ID, st.map_id);
-            nav.capsule.prefer_special = use_after;
+            nav.capsule.prefer_special = true;
             return (false, format!("Đi Santa ({})", lbl));
         }
-        if use_after {
+        {
             if self.tdlt_attempt_start_ms == 0 {
                 self.tdlt_attempt_start_ms = now_ms;
                 self.santa_tdlt_interaction_requested = false;
@@ -506,9 +505,9 @@ impl ShopBagRunner {
         if now_ms - self.last_shop_act_ms < 650 {
             return (false, lbl);
         }
-        if st.shop_open && (!use_after || (self.santa_tdlt_interaction_requested
-            && st.last_opened_npc_id == SANTA_NPC_ID as i16 && matches!(st.shop_type, 0 | 8))) {
-            if use_after {
+        if st.shop_open && self.santa_tdlt_interaction_requested
+            && st.last_opened_npc_id == SANTA_NPC_ID as i16 && matches!(st.shop_type, 0 | 8) {
+            {
                 let Some(offer) = find_tdlt_22_offer(st, world, item_id) else {
                     self.latch_tdlt_fail(st, now_ms, TDLT_TRANSIENT_RETRY_MS);
                     self.reset_tdlt_transaction(st);
@@ -520,22 +519,16 @@ impl ShopBagRunner {
                 out_pkts.push(tx::buy_item(1, offer, 0));
                 return (false,lbl);
             }
-            self.last_shop_act_ms = now_ms;
-            out_pkts.push(tx::buy_item(resolve_shop_buy_type(st,item_id,0),item_id,0));
-            return (false,lbl);
         }
         if let Some(menu) = st.menu.take() {
             self.last_shop_act_ms = now_ms;
-            let index = find_menu_idx(&menu.options, &["cua hang", "shop", "mua"]);
-            if use_after {
+            {
                 if self.santa_tdlt_interaction_requested && menu.npc_id == SANTA_NPC_ID as i16 {
                     if let Some(idx) = find_santa_shop_menu(&menu.options,true) {
                         self.santa_tdlt_interaction_requested = true; st.shop_open = false;
                         out_pkts.push(if menu.use_cmd22 {tx::menu(menu.npc_id as i8,idx as i8,0)} else {tx::confirm_menu(menu.npc_id,idx as i8)});
                     }
                 }
-            } else {
-                out_pkts.push(tx::confirm_menu(menu.npc_id, index.unwrap_or(0) as i8));
             }
             return (false,lbl);
         }

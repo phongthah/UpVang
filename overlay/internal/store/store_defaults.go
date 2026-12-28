@@ -227,8 +227,10 @@ func NormalizeSettings(cfg model.Settings) model.Settings {
 	if cfg.UseItemIntervalSec < 5 || cfg.UseItemIntervalSec > 7200 {
 		cfg.UseItemIntervalSec = def.UseItemIntervalSec
 	}
-	if cfg.GoldBarThreshold < 500_000_000 {
+	if cfg.GoldBarThreshold <= 0 {
 		cfg.GoldBarThreshold = def.GoldBarThreshold
+	} else if cfg.GoldBarThreshold < 37_000_000 {
+		cfg.GoldBarThreshold = 37_000_000
 	}
 	if cfg.MaxOnlineMinutes < 0 || cfg.MaxOnlineMinutes > 1440 {
 		cfg.MaxOnlineMinutes = 0

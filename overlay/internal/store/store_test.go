@@ -244,12 +244,14 @@ func TestDropZeroAndKsGearSettings(t *testing.T) {
  if err != nil { t.Fatal(err) }
  cfg := st.GetSettings()
  cfg.AutoDropItems = true
+ cfg.GoldBarThreshold = 100_000_000
  cfg.DropItemIDs = []int{0, 0, 225, 457, -1, 32768}
  cfg.KsGearEnabled = true
  cfg.KsWearIDs = []int{0, 123, 123, -1}
  cfg.KsRemoveIDs = []int{0, 123, 456, 456}
  got, err := st.SaveSettings(cfg)
  if err != nil { t.Fatal(err) }
+ if got.GoldBarThreshold != 100_000_000 { t.Fatal(got.GoldBarThreshold) }
  if len(got.DropItemIDs) != 2 || got.DropItemIDs[0] != 0 || got.DropItemIDs[1] != 225 { t.Fatalf("drop: %v", got.DropItemIDs) }
  if !got.KsGearEnabled || len(got.KsWearIDs) != 2 || len(got.KsRemoveIDs) != 1 || got.KsRemoveIDs[0] != 456 { t.Fatalf("KS: %+v", got) }
  got.KsWearIDs = []int{}

@@ -243,7 +243,7 @@ window.TAB_TRAIN = {
           </div>
           <div class="form-grid">
             <div class="form-field"><label>Giữ trang bị ≥ N sao pha lê</label><input id="tMinStar" type="number" min="1" max="8" value="${cfg.min_keep_stars ?? 3}" /></div>
-            <div class="form-field"><label>Ngưỡng bắt đầu mua Thỏi Vàng (dừng khi còn &lt;37 triệu)</label><input id="tBarThr" type="number" value="${cfg.gold_bar_threshold ?? 1900000000}" /></div>
+            <div class="form-field"><label>Ngưỡng bắt đầu mua Thỏi Vàng (dừng khi còn &lt;37 triệu)</label><input id="tBarThr" type="number" min="37000000" value="${cfg.gold_bar_threshold ?? 1900000000}" /></div>
             <div class="form-field"><label>ID vật phẩm nhặt thêm (phẩy)</label><input id="tPickIds" value="${(cfg.pick_item_ids || []).join(",")}" /></div>
             <div class="form-field"><label>ID item tự vứt (hỗ trợ ID 0; giữ khóa đồ quý & đồ KS)</label><input id="tDropIds" value="${(cfg.drop_item_ids || []).join(",")}" placeholder="vd: 225, 190..." /></div>
             <div class="form-field"><label>ID item tự dùng (tự nhận icon buff ItemTime)</label><input id="tUseIds" value="${(cfg.use_item_ids || []).join(",")}" placeholder="vd: 381,382,383,384,385" /></div>
@@ -438,7 +438,7 @@ window.TAB_TRAIN = {
       use_item_interval_sec: parseInt(document.getElementById("tUseInterval").value, 10) || 600,
       auto_buy_gold_bar: document.getElementById("tBuyBar").checked,
       min_keep_stars: parseInt(document.getElementById("tMinStar").value, 10) || 3,
-      gold_bar_threshold: parseInt(document.getElementById("tBarThr").value, 10) || 1900000000,
+      gold_bar_threshold: Math.max(37000000, parseInt(document.getElementById("tBarThr").value, 10) || 1900000000),
       pick_item_ids: pickIds,
 
       target_power: parseInt(document.getElementById("tTPow").value, 10) || 0,

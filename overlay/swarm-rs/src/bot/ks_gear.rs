@@ -44,9 +44,16 @@ pub struct KsGear {
     changes: BTreeMap<usize, Change>,
     pending: Option<Pending>,
     next_at: i64,
+    last_blocked: Option<i64>,
     pub notice: Option<String>,
 }
 impl KsGear {
+    fn blocked(&mut self, now:i64, message:&str) {
+        if self.last_blocked.map_or(true, |t| now-t>=15000) {
+            self.notice=Some(message.into());
+            self.last_blocked=Some(now);
+        }
+    }
     pub fn busy(&self) -> bool { self.pending.is_some() }
     pub fn reserved(&self, id: i16, p: &TrainProfile) -> bool {
         (p.ks_gear_enabled && (p.ks_wear_ids.contains(&id) || p.ks_remove_ids.contains(&id)))
@@ -111,9 +118,9 @@ impl KsGear {
             if !p.ks_remove_ids.contains(&it.template_id) || p.ks_wear_ids.contains(&it.template_id) { continue; }
             if self.changes.get(&i).map(|c| c.expected != key(Some(it))).unwrap_or(false) { continue; }
             if st.bag.iter().any(|b| key(b.as_ref()) == key(Some(it))) {
-                self.notice=Some("KS: trùng trang bị cùng chỉ số, tạm bỏ qua".into()); self.next_at=now+15000; continue;
+                self.blocked(now,"KS: trùng trang bị cùng chỉ số, tạm bỏ qua"); continue;
             }
-            if st.free_bag_slots()==0 { self.notice=Some("KS: cần chừa ô trống để cởi đồ".into()); self.next_at=now+15000; return; }
+            if st.free_bag_slots()==0 { self.blocked(now,"KS: cần chừa ô trống để cởi đồ"); return; }
             if st.free_bag_slots() > 0 { self.send(st,i,false,None,now,out); return; }
         }
         let mut seen = HashSet::new();

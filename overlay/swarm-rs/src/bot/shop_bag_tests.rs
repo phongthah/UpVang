@@ -336,6 +336,10 @@ fn discard_packet_removes_bag_slot_and_prevents_only_own_ground_item_pickup() {
     assert!(st.bag[0].is_none());
     assert_eq!(st.items.len(),1);
     assert!(st.items[0].discarded_by_self);
+    st.bag[0]=Some(ItemSlot{index_ui:0,template_id:682,quantity:1,options:vec![]});
+    let _=handle_packet(&Packet{cmd:-18,data:vec![0,1,244,0,10,0,10]},&mut st,&world,1001);
+    assert_eq!(st.bag[0].as_ref().unwrap().template_id,682);
+    st.bag[0]=None;
     let mut p=TrainProfile::default();p.pick_all=true; p.auto_drop_items=true; p.drop_item_ids=vec![225];
     let mut stats=crate::bot::stats::TrainStatsTracker::default(); let mut out=Vec::new();
     let _=crate::bot::combat::try_pick_item(&st,&p,&world,&mut stats,true,false,&mut out);
@@ -466,4 +470,72 @@ fn stuck_trash_and_full_chest_timeout_releases_goback() {
     }
     let (done, _) = runner.step_task(BagShopTask::SellTrash, &mut st, &p, &world, &mut nav, 5000, &mut out);
     assert!(done, "unsellable trash slot must blacklist and release task so acc can goback");
+}
+
+#[test]
+fn partial_shop_packet_never_publishes_a_price() {
+    use crate::proto::{codec::Reader, rx_shop::handle_shop_open};
+    let mut st=SessionState::default();
+    let data=[0,1,0,0,1,2,9,0,0,0,0,0,0,0,22,0,0,0];
+    handle_shop_open(&mut Reader::new(&data),&mut st).unwrap();
+    assert!(st.shop_open && st.shop_items.len()==1);
+    let mut bad=data;
+    bad[4]=2;
+    assert!(handle_shop_open(&mut Reader::new(&bad),&mut st).is_err());
+    assert!(!st.shop_open && st.shop_items.is_empty());
+}
+
+#[test]
+fn profile_keeps_start_threshold_and_ks_settings() {
+    let p=TrainProfile::from_wrapper_value(&serde_json::json!({"settings":{
+        "ks_gear_enabled":true,"ks_remove_ids":[682],"drop_item_ids":[0,225],
+        "auto_buy_gold_bar":true,"gold_bar_threshold":100_000_000
+    }}));
+    assert_eq!(p.gold_bar_threshold,100_000_000);
+    assert!(p.auto_buy_gold_bar && p.ks_gear_enabled);
+    assert_eq!(p.ks_remove_ids,vec![682]);
+    assert_eq!(p.drop_item_ids,vec![0,225]);
+    assert!(!should_start_gold_bar_batch(true,false,99_999_999,p.gold_bar_threshold));
+    assert!(should_start_gold_bar_batch(true,true,37_000_000,p.gold_bar_threshold));
+    assert!(!should_start_gold_bar_batch(true,true,36_999_999,p.gold_bar_threshold));
+}
+
+#[test]
+fn tdlt_intermediate_menu_and_stale_auto_flag() {
+    let world=SharedWorld::load(Path::new("."));
+    let mut st=SessionState::default();
+    st.can_auto_play=true;
+    st.map_id=SANTA_MAP_ID; st.luong=22; st.bag=vec![None];
+    let mut w=Writer::with_capacity(4);
+    w.write_i16(4387); w.write_i16(0);
+    let _=handle_packet(&Packet{cmd:-106,data:w.into_bytes()},&mut st,&world,1000);
+    assert!(!st.is_tdlt_active(1001));
+    let mut p=TrainProfile::default(); p.auto_buy_tdlt=true;p.train_mode="tdlt".into();
+    st.npcs.push(NpcState{template_id:39,status:1,x:st.cx,y:st.cy});
+    let mut runner=ShopBagRunner::default(); let mut nav=Navigator::default(); let mut out=vec![];
+    runner.step_task(BagShopTask::BuyTdlt,&mut st,&p,&world,&mut nav,2000,&mut out);
+    assert_eq!(out.pop().unwrap().cmd,tx::open_menu(39).cmd);
+    st.menu=Some(crate::state::MenuState{npc_id:39,chat:String::new(),options:vec!["Đóng".into(),"Cửa hàng".into()],is_magic_tree:false,use_cmd22:false});
+    runner.step_task(BagShopTask::BuyTdlt,&mut st,&p,&world,&mut nav,3000,&mut out);
+    assert_eq!(out.pop().unwrap().data,tx::confirm_menu(39,1).data);
+    assert!(out.is_empty());
+}
+
+#[test]
+fn ks_duplicate_and_sale_slot_replacement_do_not_send() {
+    let world=SharedWorld::load(Path::new("."));
+    let item=|id|ItemSlot{template_id:id,index_ui:0,quantity:1,options:vec![]};
+    let mut st=SessionState::default();
+    st.body=vec![Some(item(682))]; st.bag=vec![Some(item(682)),None];
+    let mut p=TrainProfile::default(); p.ks_gear_enabled=true; p.ks_remove_ids=vec![682];p.auto_sell_trash=true;
+    let mut runner=ShopBagRunner::default();let mut nav=Navigator::default();let mut out=vec![];
+    runner.gear.tick(&st,&p,&world,true,1000,true,&mut out);
+    assert!(out.is_empty());
+    world.meta.write().unwrap().items.insert(10,ItemTemplateMeta{id:10,item_type:0,gender:0,name:"Ao".into(),str_require:0,icon_id:1});
+    st.map_id=SANTA_MAP_ID; st.shop_open=true; st.bag[0]=Some(item(10));
+    runner.step_task(BagShopTask::SellTrash,&mut st,&p,&world,&mut nav,2000,&mut out);
+    assert_eq!(out.len(),1); out.clear();
+    st.bag[0]=Some(item(682)); st.pending_sale_confirm=Some((1,0));
+    runner.step_task(BagShopTask::SellTrash,&mut st,&p,&world,&mut nav,3000,&mut out);
+    assert!(out.is_empty());
 }

@@ -81,8 +81,16 @@ jobs:
               try { $r = Invoke-RestMethod "$uri/api/accounts/start-schedules" -TimeoutSec 2; if ($r.ok) { break } } catch { Start-Sleep -Milliseconds 300 }
             }
             if (!$r.ok) {throw 'Schedule endpoint missing'}
-            if ((Invoke-WebRequest "$uri/js/tab_train.js").Content -notmatch 'tKsGearEnabled') { throw 'KS control missing' }
-            if ((Invoke-WebRequest "$uri/js/tab_accounts.js").Content -notmatch 'START_SCHEDULE') { throw 'Schedule control missing' }
+            $cfg = (Invoke-RestMethod "$uri/api/settings").settings
+            $cfg.gold_bar_threshold=100000000
+            $cfg.ks_gear_enabled=$true
+            $cfg.ks_remove_ids=@(682)
+            $cfg.drop_item_ids=@(0,225,225)
+            Invoke-RestMethod "$uri/api/settings" -Method Post -ContentType 'application/json; charset=utf-8' -Body ($cfg | ConvertTo-Json -Depth 12) | Out-Null
+            $got = (Invoke-RestMethod "$uri/api/settings").settings
+            if ($got.gold_bar_threshold -ne 100000000 -or !$got.ks_gear_enabled -or ($got.ks_remove_ids -join ',') -ne '682' -or ($got.drop_item_ids -join ',') -ne '0,225') { throw 'Settings round-trip failed' }
+            if ((Invoke-RestMethod "$uri/js/tab_train.js") -notmatch 'tKsGearEnabled') { throw 'KS control missing' }
+            if ((Invoke-RestMethod "$uri/js/tab_accounts.js") -notmatch 'START_SCHEDULE') { throw 'Schedule control missing' }
           } finally { if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force } }
       - name: Make private binary bundle
         run: |

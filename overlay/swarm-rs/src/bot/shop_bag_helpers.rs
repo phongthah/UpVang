@@ -254,8 +254,9 @@ pub fn find_storable_slot_filtered(
     blacklist: &mut HashMap<(i8, i16), i64>,
     now_ms: i64,
 ) -> Option<(i8, i16, i32)> {
-    for it in st.bag.iter().flatten() {
-        if it.index_ui < 0 || it.quantity <= 0 || gear.reserved(it.template_id,p) {continue;}
+    for (index, slot) in st.bag.iter().enumerate() {
+        let Some(it)=slot.as_ref() else {continue;};
+        if it.index_ui as usize != index || it.index_ui < 0 || it.quantity <= 0 || gear.reserved(it.template_id,p) {continue;}
         let skh = p.keep_all_skh && is_skh_slot(it);
         let star = p.min_keep_stars > 0 && item_star_count(it) >= p.min_keep_stars;
         if !(skh || star) {
@@ -303,7 +304,7 @@ pub fn is_slot_allowed_to_drop(
     p: &TrainProfile,
     world: &Arc<SharedWorld>,
 ) -> bool {
-    let Some(it) = st.bag.iter().flatten().find(|it| it.index_ui == slot_idx) else {
+    let Some(it) = st.bag.get(slot_idx as usize).and_then(Option::as_ref).filter(|it|it.index_ui==slot_idx) else {
         return false;
     };
     if it.quantity <= 0 || !p.drop_item_ids.contains(&it.template_id) {
@@ -360,8 +361,9 @@ pub fn find_trash_slot_filtered(
     blacklist: &mut HashMap<(i8, i16), i64>,
     now_ms: i64,
 ) -> Option<(i8, i16, i32)> {
-    for it in st.bag.iter().flatten() {
-        if it.index_ui < 0 || it.quantity <= 0 || gear.reserved(it.template_id,p) {continue;}
+    for (index, slot) in st.bag.iter().enumerate() {
+        let Some(it)=slot.as_ref() else {continue;};
+        if it.index_ui as usize != index || it.index_ui < 0 || it.quantity <= 0 || gear.reserved(it.template_id,p) {continue;}
         let t = world.item_type(it.template_id);
         if !(0..=4).contains(&t) {
             continue;
